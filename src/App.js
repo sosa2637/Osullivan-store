@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import "./Styles/modern.scss";
+import "./Styles/modern.css";
 
 const API = "https://fakestoreapi.com";
 const money = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value || 0));
