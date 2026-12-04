@@ -139,6 +139,13 @@ function Cart({ items, update, remove }) {
 
 function Checkout({ items, session, onOrderCreated }) {
  const [form,setForm]=useState({name:"",email:"",phone:"",address:"",unit:"",city:"",province:"",postal:"",country:"Canada"});
+ useEffect(()=>{let active=true;if(!session?.user?.id)return;
+   supabase.from("profiles").select("full_name,phone,default_shipping_address").eq("id",session.user.id).maybeSingle().then(({data})=>{
+     if(!active||!data)return;const a=data.default_shipping_address||{};
+     setForm(current=>({...current,name:data.full_name||current.name,email:session.user.email||current.email,phone:data.phone||current.phone,address:a.address||current.address,unit:a.unit||current.unit,city:a.city||current.city,province:a.province||current.province,postal:a.postal||current.postal,country:a.country||"Canada"}));
+   });
+   return()=>{active=false};
+ },[session?.user?.id,session?.user?.email]);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState("");
  const [order,setOrder]=useState(null);
