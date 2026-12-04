@@ -1,41 +1,17 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import '../Styles/Component/Login.scss';
-const Login = () => {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const navigate = useNavigate();
+import React from "react";
+import { Link } from "react-router-dom";
+import "../Styles/Component/Login.scss";
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (username === "Osullivan" && password === "Osullivan2025") {
-      navigate("/products");
-    } else {
-      alert("Crédentiels invalides");
-    }
-  };
-
+// Legacy login component intentionally contains no client-side credentials.
+// Secure customer/admin authentication will be wired to the dedicated store backend.
+export default function Login() {
   return (
     <div className="login-container">
-      <form className="login-box" onSubmit={handleSubmit}>
-        <h2>Login</h2>
-        <input
-          type="text"
-          placeholder="Username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <button type="submit">Login</button>
-      </form>
+      <section className="login-box">
+        <h2>Customer sign-in</h2>
+        <p>Secure account access is being configured for the store.</p>
+        <Link to="/">Return to the store</Link>
+      </section>
     </div>
   );
-};
-
-export default Login;
+}
