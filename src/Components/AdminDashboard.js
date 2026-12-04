@@ -5,7 +5,7 @@ import "../Styles/admin.css";
 
 const blank = { name:"", slug:"", description:"", category:"", price:"", stock:"0", image_url:"", is_active:true, is_featured:false };
 const statuses = ["pending","confirmed","processing","shipped","delivered","cancelled","refunded"];
-const money = value => new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(value || 0));
+const money = value => new Intl.NumberFormat("en-CA",{style:"currency",currency:"CAD"}).format(Number(value || 0));
 const date = value => value ? new Date(value).toLocaleString() : "—";
 
 export default function AdminDashboard({ session }) {
@@ -89,7 +89,7 @@ export default function AdminDashboard({ session }) {
       </section>}
       {tab==="products"&&<div className="admin-layout">
         <form className="admin-form" onSubmit={saveProduct}><p className="eyebrow">{editing?"EDIT PRODUCT":"PRODUCT CATALOGUE"}</p><h2>{editing?"Update product":"Add a product"}</h2>
-          <label>Name<input name="name" required value={form.name} onChange={change}/></label><label>Slug<input name="slug" value={form.slug} onChange={change} placeholder="Generated from name if empty"/></label><label>Category<input name="category" required value={form.category} onChange={change}/></label><label>Price (USD)<input name="price" type="number" min="0" step="0.01" required value={form.price} onChange={change}/></label><label>Stock quantity<input name="stock" type="number" min="0" step="1" required value={form.stock} onChange={change}/></label><label>Image URL<input name="image_url" type="url" value={form.image_url} onChange={change}/></label><label>Description<textarea name="description" rows="4" value={form.description} onChange={change}/></label>
+          <label>Name<input name="name" required value={form.name} onChange={change}/></label><label>Slug<input name="slug" value={form.slug} onChange={change} placeholder="Generated from name if empty"/></label><label>Category<input name="category" required value={form.category} onChange={change}/></label><label>Price (CAD)<input name="price" type="number" min="0" step="0.01" required value={form.price} onChange={change}/></label><label>Stock quantity<input name="stock" type="number" min="0" step="1" required value={form.stock} onChange={change}/></label><label>Image URL<input name="image_url" type="url" value={form.image_url} onChange={change}/></label><label>Description<textarea name="description" rows="4" value={form.description} onChange={change}/></label>
           <div className="admin-checks"><label><input type="checkbox" name="is_active" checked={form.is_active} onChange={change}/> Active</label><label><input type="checkbox" name="is_featured" checked={form.is_featured} onChange={change}/> Featured</label></div>
           <button className="button-dark full" disabled={busy}>{busy?"Saving…":editing?"Save changes":"Create product"}</button>{editing&&<button type="button" className="admin-cancel" onClick={()=>{setEditing(null);setForm(blank)}}>Cancel edit</button>}
         </form>
