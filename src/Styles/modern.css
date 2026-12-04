@@ -199,3 +199,67 @@ body {
     padding-right: 5%;
   }
 }
+
+
+/* True edge-to-edge viewport breakout, even inside a constrained parent */
+html, body, #root {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+body {
+  overflow-x: clip;
+}
+#root {
+  overflow: clip;
+}
+.store-shell {
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  max-width: 100vw;
+  min-height: 100vh;
+  margin-left: -50vw;
+  margin-right: 0;
+  overflow-x: clip;
+}
+.store-shell > .announcement,
+.store-shell > .site-header {
+  width: 100%;
+  max-width: 100%;
+}
+.store-shell > main {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+@media (min-width: 1200px) {
+  .site-header {
+    padding-left: clamp(36px, 6vw, 120px);
+    padding-right: clamp(36px, 6vw, 120px);
+  }
+  .hero {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    padding-left: clamp(64px, 9vw, 170px);
+    padding-right: clamp(48px, 7vw, 130px);
+  }
+  .hero-copy {
+    max-width: 620px;
+  }
+  .hero-visual {
+    width: 100%;
+    height: clamp(440px, 58vh, 650px);
+    margin-right: 0;
+  }
+}
+@media (max-width: 620px) {
+  .store-shell {
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+}
