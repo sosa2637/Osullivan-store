@@ -104,14 +104,54 @@ function Catalog({ products, loading, add, search }) {
 }
 
 function Detail({ products, add }) {
-  const { id } = useParams(); const navigate = useNavigate(); const product = products.find(p => String(p.id) === id);
+  const { id } = useParams(); const navigate = useNavigate();
+  const [imageFailed, setImageFailed] = useState(false);
+  const product = products.find(p => String(p.id) === id);
   if (!product) return <main className="loading">Loading product…</main>;
-  return <main className="detail-page"><button className="back-link" onClick={()=>navigate(-1)}>← Back to collection</button><div className="detail-layout"><div className="detail-image"><img src={product.image} alt={product.title}/></div><div className="detail-info"><p className="eyebrow">{product.category}</p><h1>{product.title}</h1><div className="detail-rating">★ {product.rating?.rate} <span>({product.rating?.count} reviews)</span></div><strong className="detail-price">{money(product.price)}</strong><p>{product.description}</p><button className="button-dark full" onClick={()=>add(product)}>Add to bag <span>＋</span></button><div className="detail-perks"><span>✓ Secure checkout</span><span>✓ Carefully packed</span><span>✓ Customer support</span></div></div></div><Footer/></main>;
+  const related = products.filter(p => p.id !== product.id && p.category && p.category === product.category).slice(0, 4);
+  const soldOut = Number(product.stock) <= 0;
+  return <main className="detail-page">
+    <button className="back-link" onClick={()=>navigate(-1)}>← Back to collection</button>
+    <div className="detail-layout"><div className="detail-image">{product.image && !imageFailed ? <img src={product.image} alt={product.title} onError={()=>setImageFailed(true)}/> : <span className="detail-image-fallback">OS.</span>}</div>
+      <div className="detail-info"><p className="eyebrow">{product.category || "THE EVERYDAY EDIT"}</p><h1>{product.title}</h1>
+        <p className="detail-stock">{soldOut ? "Currently unavailable" : Number(product.stock) <= 5 ? `Only ${product.stock} left in stock` : "In stock and ready to ship"}</p>
+        <strong className="detail-price">{money(product.price)}</strong><p>{product.description || "A thoughtful find selected for everyday living."}</p>
+        <button className="button-dark full" disabled={soldOut} onClick={()=>add(product)}>{soldOut ? "Sold out" : "Add to bag"} <span>＋</span></button>
+        <div className="detail-perks"><span>✓ Canadian-dollar pricing</span><span>✓ Shipping details collected at checkout</span><span>✓ PayPal payment coming soon</span></div>
+      </div></div>
+    {related.length > 0 && <section className="related-section"><div className="section-heading"><div><p className="eyebrow">YOU MAY ALSO LIKE</p><h2>More from this collection.</h2></div></div><div className="product-grid">{related.map(p=><ProductCard key={p.id} product={p} add={add}/>)}</div></section>}
+    <Footer/></main>;
 }
 
 function Cart({ items, update, remove }) {
  const subtotal = items.reduce((sum, item)=>sum+item.price*item.quantity,0);
- return <main className="cart-page"><p className="eyebrow">YOUR SELECTION</p><h1>Your shopping bag<span>.</span></h1>{!items.length ? <div className="empty-cart"><div>◌</div><h2>Your bag is taking a break.</h2><p>Discover something you'll love.</p><Link className="button-dark" to="/categories">Explore the collection ↗</Link></div> : <div className="cart-layout"><div className="cart-list">{items.map(item=><article className="cart-row" key={item.id}><img src={item.image} alt={item.title}/><div className="cart-product"><span>{item.category}</span><h3>{item.title}</h3><strong>{money(item.price)}</strong><button onClick={()=>remove(item.id)}>Remove</button></div><div className="quantity"><button onClick={()=>update(item.id,Math.max(1,item.quantity-1))}>−</button><span>{item.quantity}</span><button onClick={()=>update(item.id,item.quantity+1)}>＋</button></div><b>{money(item.price*item.quantity)}</b></article>)}</div><aside className="order-summary"><p className="eyebrow">SUMMARY</p><h2>Order details</h2><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>Shipping</span><span>Calculated at checkout</span></div><div className="summary-total"><span>Total</span><strong>{money(subtotal)}</strong></div><button className="button-dark full" onClick={()=>alert("Checkout is a demo. Payment integration will be configured before accepting real orders.")}>Continue to checkout ↗</button><small>Pay securely with PayPal when checkout is enabled.</small></aside></div>}<Footer/></main>;
+ const shipping = subtotal >= 75 ? 0 : 9.95;
+ return <main className="cart-page"><p className="eyebrow">YOUR SELECTION</p><h1>Your shopping bag<span>.</span></h1>
+ {!items.length ? <div className="empty-cart"><div>◌</div><h2>Your bag is taking a break.</h2><p>Discover something you'll love.</p><Link className="button-dark" to="/categories">Explore the collection ↗</Link></div> :
+ <div className="cart-layout"><div className="cart-list">{items.map(item=><article className="cart-row" key={item.id}>
+   {item.image ? <img src={item.image} alt={item.title} onError={e=>{e.currentTarget.style.visibility="hidden"}}/> : <div className="cart-image-fallback">OS.</div>}
+   <div className="cart-product"><span>{item.category}</span><h3>{item.title}</h3><strong>{money(item.price)}</strong><small className="cart-stock">{item.stock} available</small><button onClick={()=>remove(item.id)}>Remove</button></div>
+   <div className="quantity"><button aria-label="Decrease quantity" onClick={()=>update(item.id,Math.max(1,item.quantity-1))} disabled={item.quantity<=1}>−</button><span>{item.quantity}</span><button aria-label="Increase quantity" onClick={()=>update(item.id,item.quantity+1)} disabled={item.quantity>=Number(item.stock)}>＋</button></div><b>{money(item.price*item.quantity)}</b>
+ </article>)}</div>
+ <aside className="order-summary"><p className="eyebrow">SUMMARY</p><h2>Order details</h2><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>Shipping</span><b>{shipping===0 ? "Complimentary" : money(shipping)}</b></div><p className="shipping-progress">{subtotal>=75 ? "You've unlocked complimentary shipping." : `Add ${money(75-subtotal)} more for complimentary shipping.`}</p><div className="summary-total"><span>Estimated total</span><strong>{money(subtotal+shipping)}</strong></div><Link className="button-dark full checkout-link" to="/checkout">Continue to checkout ↗</Link><small>PayPal will be enabled after payment account setup.</small></aside></div>}
+ <Footer/></main>;
+}
+
+function Checkout({ items }) {
+ const [form,setForm]=useState({name:"",email:"",phone:"",address:"",unit:"",city:"",province:"",postal:"",country:"Canada"});
+ const [saved,setSaved]=useState(false);
+ const subtotal=items.reduce((sum,item)=>sum+item.price*item.quantity,0);
+ const shipping=subtotal>=75?0:9.95;
+ const change=e=>setForm(current=>({...current,[e.target.name]:e.target.value}));
+ const submit=e=>{e.preventDefault();setSaved(true);};
+ if(!items.length) return <main className="checkout-page"><h1>Your bag is empty.</h1><Link className="button-dark" to="/categories">Explore the collection ↗</Link><Footer/></main>;
+ return <main className="checkout-page"><p className="eyebrow">ALMOST YOURS</p><h1>Delivery details<span>.</span></h1><div className="checkout-layout">
+ <form className="checkout-form" onSubmit={submit}><h2>Where should we send your order?</h2><div className="checkout-fields">
+ <label>Full name<input name="name" required value={form.name} onChange={change}/></label><label>Email address<input name="email" type="email" required value={form.email} onChange={change}/></label><label>Phone number<input name="phone" type="tel" required value={form.phone} onChange={change}/></label><label>Street address<input name="address" required value={form.address} onChange={change}/></label><label>Apartment, suite (optional)<input name="unit" value={form.unit} onChange={change}/></label><label>City<input name="city" required value={form.city} onChange={change}/></label><label>Province / territory<input name="province" required value={form.province} onChange={change}/></label><label>Postal code<input name="postal" required value={form.postal} onChange={change}/></label><label>Country<input name="country" value={form.country} readOnly/></label></div>
+ <div className="checkout-payment-note"><strong>Payment method: PayPal</strong><p>PayPal checkout is not active yet. We are collecting no payment details on this page.</p></div>
+ <button className="button-dark full" type="submit">Review delivery information</button>{saved&&<p className="checkout-warning" role="status">Delivery details validated in this session. Your order has not been placed and no payment has been taken. Secure order processing will be enabled with the PayPal integration.</p>}
+ </form><aside className="order-summary"><p className="eyebrow">YOUR ORDER</p><h2>Order summary</h2>{items.map(item=><div key={item.id}><span>{item.title} × {item.quantity}</span><b>{money(item.price*item.quantity)}</b></div>)}<div><span>Shipping</span><b>{shipping===0?"Complimentary":money(shipping)}</b></div><div className="summary-total"><span>Estimated total</span><strong>{money(subtotal+shipping)}</strong></div><small>All prices are in Canadian dollars.</small></aside>
+ </div><Footer/></main>;
 }
 
 function Footer(){return <footer className="footer"><Link className="wordmark" to="/">OS<span>.</span> STORE<small>THE EVERYDAY EDIT</small></Link><p>Thoughtful finds for everyday living.</p><span>© {new Date().getFullYear()} O'Sullivan Store</span></footer>}
@@ -130,10 +170,10 @@ function StoreApp() {
  const [session,setSession]=useState(null);
  useEffect(()=>{supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>setSession(nextSession));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{localStorage.setItem("os-store-bag",JSON.stringify(items))},[items]);
- const add=product=>{if(Number(product.stock)<=0)return;setItems(prev=>{const found=prev.find(i=>i.id===product.id);return found?prev.map(i=>i.id===product.id?{...i,quantity:i.quantity+1}:i):[...prev,{...product,quantity:1}]})};
- const update=(id,quantity)=>setItems(prev=>prev.map(i=>i.id===id?{...i,quantity}:i));
+ const add=product=>{const stock=Number(product.stock)||0;if(stock<=0)return;setItems(prev=>{const found=prev.find(i=>i.id===product.id);if(found&&found.quantity>=stock)return prev;return found?prev.map(i=>i.id===product.id?{...i,quantity:i.quantity+1,stock}:i):[...prev,{...product,stock,quantity:1}]})};
+ const update=(id,quantity)=>setItems(prev=>prev.map(i=>i.id===id?{...i,quantity:Math.min(Math.max(1,quantity),Number(i.stock)||1)}:i));
  const remove=id=>setItems(prev=>prev.filter(i=>i.id!==id));
  const count=items.reduce((sum,i)=>sum+i.quantity,0);
- return <BrowserRouter><div className="store-shell"><Header cartCount={count} search={search} setSearch={setSearch}/><Routes><Route path="/" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/><Route path="/products" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/categories" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/products/:id" element={<Detail products={products} add={add}/>}/><Route path="/cart" element={<Cart items={items} update={update} remove={remove}/>}/><Route path="/account" element={<AccountPage session={session} onSession={setSession}/>}/><Route path="/admin" element={<AdminDashboard session={session}/>}/><Route path="*" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/></Routes></div></BrowserRouter>;
+ return <BrowserRouter><div className="store-shell"><Header cartCount={count} search={search} setSearch={setSearch}/><Routes><Route path="/" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/><Route path="/products" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/categories" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/products/:id" element={<Detail products={products} add={add}/>}/><Route path="/cart" element={<Cart items={items} update={update} remove={remove}/>}/><Route path="/checkout" element={<Checkout items={items}/>}/><Route path="/account" element={<AccountPage session={session} onSession={setSession}/>}/><Route path="/admin" element={<AdminDashboard session={session}/>}/><Route path="*" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/></Routes></div></BrowserRouter>;
 }
 export default StoreApp;
