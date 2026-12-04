@@ -127,3 +127,75 @@ body{overflow-x:hidden}
  .account-order{padding:13px}
  .account-order-foot{flex-direction:column}
 }
+
+
+/* Full-viewport storefront layout */
+html, body, #root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+body {
+  overflow-x: hidden;
+}
+.store-shell {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+.announcement,
+.site-header {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+.hero {
+  width: 100%;
+  max-width: none;
+}
+.shop-section,
+.catalog-page,
+.cart-page,
+.detail-page,
+.checkout-page,
+.account-page {
+  width: 100%;
+  max-width: none;
+}
+@media (min-width: 1200px) {
+  .hero {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    padding-left: clamp(56px, 7vw, 140px);
+    padding-right: clamp(40px, 5vw, 100px);
+    min-height: min(690px, calc(100vh - 122px));
+  }
+  .hero-visual {
+    height: clamp(430px, 54vh, 620px);
+    margin-right: 0;
+  }
+  .shop-section {
+    padding-left: clamp(48px, 7vw, 132px);
+    padding-right: clamp(48px, 7vw, 132px);
+  }
+  .catalog-page,
+  .cart-page,
+  .detail-page,
+  .checkout-page,
+  .account-page {
+    padding-left: clamp(40px, 6vw, 112px);
+    padding-right: clamp(40px, 6vw, 112px);
+  }
+}
+@media (max-width: 760px) {
+  .hero {
+    width: 100%;
+    padding-left: 5%;
+    padding-right: 5%;
+  }
+}
