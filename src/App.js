@@ -3,6 +3,7 @@ import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } f
 import axios from "axios";
 import { supabase } from "./lib/supabase";
 import "./Styles/modern.css";
+import "./Styles/auth.css";
 
 const API = "https://fakestoreapi.com";
 const money = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value || 0));
