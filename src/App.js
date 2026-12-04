@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
+import AdminDashboard from "./Components/AdminDashboard";
 import { supabase } from "./lib/supabase";
 import "./Styles/modern.css";
 import "./Styles/auth.css";
@@ -14,8 +14,12 @@ function useProducts() {
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    axios.get(API + "/products")
-      .then(({ data }) => { if (active) setProducts(data); })
+    supabase.from("products").select("id,name,description,category,price,image_url,is_featured,stock,is_active,created_at").eq("is_active", true).order("is_featured", {ascending:false}).order("created_at", {ascending:false})
+      .then(({data,error:queryError}) => {
+        if (!active) return;
+        if (queryError) { setError("The catalogue is temporarily unavailable."); return; }
+        setProducts((data || []).map(p => ({...p,id:p.id,title:p.name,image:p.image_url||"",rating:null})));
+      })
       .catch(() => { if (active) setError("We couldn't load the catalogue. Please try again."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -33,6 +37,7 @@ function Header({ cartCount, search, setSearch }) {
         <a href="/#shop">Shop</a>
         <NavLink to="/categories">Categories</NavLink>
         <NavLink to="/account">Account</NavLink>
+        <NavLink to="/admin">Admin</NavLink>
       </nav>
       <div className="header-actions">
         <label className="search-box"><span>⌕</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products" aria-label="Search products"/></label>
@@ -112,6 +117,6 @@ function StoreApp() {
  const update=(id,quantity)=>setItems(prev=>prev.map(i=>i.id===id?{...i,quantity}:i));
  const remove=id=>setItems(prev=>prev.filter(i=>i.id!==id));
  const count=items.reduce((sum,i)=>sum+i.quantity,0);
- return <BrowserRouter><div className="store-shell"><Header cartCount={count} search={search} setSearch={setSearch}/><Routes><Route path="/" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/><Route path="/products" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/categories" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/products/:id" element={<Detail products={products} add={add}/>}/><Route path="/cart" element={<Cart items={items} update={update} remove={remove}/>}/><Route path="/account" element={<AccountPage session={session} onSession={setSession}/>}/><Route path="*" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/></Routes></div></BrowserRouter>;
+ return <BrowserRouter><div className="store-shell"><Header cartCount={count} search={search} setSearch={setSearch}/><Routes><Route path="/" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/><Route path="/products" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/categories" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/products/:id" element={<Detail products={products} add={add}/>}/><Route path="/cart" element={<Cart items={items} update={update} remove={remove}/>}/><Route path="/account" element={<AccountPage session={session} onSession={setSession}/>}/><Route path="/admin" element={<AdminDashboard session={session}/>}/><Route path="*" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/></Routes></div></BrowserRouter>;
 }
 export default StoreApp;
