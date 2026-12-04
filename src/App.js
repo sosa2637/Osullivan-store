@@ -87,7 +87,7 @@ function Catalog({ products, loading, add, search }) {
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState("featured");
   const [availability, setAvailability] = useState("all");
-  const categories = ["all", ...Array.from(new Set(products.map(p => (p.category || "Uncategorized").trim()).filter(Boolean)).values()].sort((a,b)=>a.localeCompare(b))];
+  const categories = ["all", ...Array.from(new Set(products.map(p => (p.category || "Uncategorized").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b))];
   const query = search.trim().toLowerCase();
   const list = useMemo(() => products.filter(p => {
     const matchesCategory = category === "all" || (p.category || "Uncategorized").trim() === category;
