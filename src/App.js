@@ -4,8 +4,8 @@ import AdminDashboard from "./Components/AdminDashboard";
 import { supabase } from "./lib/supabase";
 import "./Styles/modern.css";
 import "./Styles/auth.css";
+import "./Styles/admin.css";
 
-const API = "https://fakestoreapi.com";
 const money = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value || 0));
 
 function useProducts() {
