@@ -37,3 +37,9 @@
 .checkout-layout>.order-summary{position:sticky;top:20px}
 @media(max-width:760px){.checkout-page{padding:45px 5% 0}.checkout-layout{grid-template-columns:1fr;gap:25px}.checkout-layout>.order-summary{position:static}.checkout-form{padding:22px}.related-section{padding:45px 0}.related-section .section-heading h2{font-size:27px}}
 @media(max-width:460px){.checkout-fields{grid-template-columns:1fr}.cart-image-fallback{width:70px;height:85px;min-height:0;font-size:22px}}
+
+.order-confirmation{max-width:680px;padding:30px;background:#f2f4ed;border:1px solid #e1e5d9;margin:25px 0 80px}
+.order-confirmation h2{font-size:24px;font-weight:500}
+.order-confirmation p{font-size:12px;line-height:1.8;color:#626b5b}
+.order-confirmation .button-dark{display:inline-block;margin-top:15px;text-decoration:none}
+.checkout-form button:disabled{opacity:.45;cursor:not-allowed}
