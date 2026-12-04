@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { supabase } from "./lib/supabase";
 import "./Styles/modern.css";
 
 const API = "https://fakestoreapi.com";
@@ -30,6 +31,7 @@ function Header({ cartCount, search, setSearch }) {
         <NavLink to="/" end>Home</NavLink>
         <a href="/#shop">Shop</a>
         <NavLink to="/categories">Categories</NavLink>
+        <NavLink to="/account">Account</NavLink>
       </nav>
       <div className="header-actions">
         <label className="search-box"><span>⌕</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products" aria-label="Search products"/></label>
@@ -91,15 +93,24 @@ function Cart({ items, update, remove }) {
 
 function Footer(){return <footer className="footer"><Link className="wordmark" to="/">OS<span>.</span> STORE<small>THE EVERYDAY EDIT</small></Link><p>Thoughtful finds for everyday living.</p><span>© {new Date().getFullYear()} O'Sullivan Store</span></footer>}
 
+function AccountPage({session,onSession}) {
+ const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [fullName,setFullName]=useState(""); const [mode,setMode]=useState("signin"); const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);
+ const submit=async(e)=>{e.preventDefault();setBusy(true);setMessage("");try{const result=mode==="signup"?await supabase.auth.signUp({email,password,options:{data:{full_name:fullName}}}):await supabase.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(result.data.session)onSession(result.data.session);else setMessage("Check your email to confirm your account.");}catch(err){setMessage(err.message||"Unable to authenticate.");}finally{setBusy(false)}};
+ const signOut=async()=>{await supabase.auth.signOut();onSession(null)};
+ return <main className="catalog-page"><p className="eyebrow">YOUR O'SULLIVAN ACCOUNT</p><h1>{session?"Welcome back.":"Your account."}</h1>{session?<section className="order-summary" style={{maxWidth:520}}><p>Signed in as <strong>{session.user.email}</strong></p><p className="notice">{session.user.app_metadata?.role==="admin"?"Administrator access detected. The management dashboard is the next module to activate.":"Your customer account is active."}</p><button className="button-dark" onClick={signOut}>Sign out ↗</button></section>:<form onSubmit={submit} className="order-summary" style={{maxWidth:520}}>{mode==="signup"&&<label className="auth-field">Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} /></label>}<label className="auth-field">Email<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} /></label><label className="auth-field">Password<input required minLength="8" type="password" value={password} onChange={e=>setPassword(e.target.value)} /></label>{message&&<p className="notice">{message}</p>}<button className="button-dark full" disabled={busy}>{busy?"Please wait…":mode==="signup"?"Create account":"Sign in"}</button><button type="button" className="text-link auth-toggle" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setMessage("")}}>{mode==="signup"?"Already have an account? Sign in":"New here? Create an account"}</button></form>}<Footer/></main>;
+}
+
 function StoreApp() {
  const {products,loading,error}=useProducts();
  const [items,setItems]=useState(()=>{try{return JSON.parse(localStorage.getItem("os-store-bag")||"[]")}catch{return[]}});
  const [search,setSearch]=useState("");
+ const [session,setSession]=useState(null);
+ useEffect(()=>{supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>setSession(nextSession));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{localStorage.setItem("os-store-bag",JSON.stringify(items))},[items]);
  const add=product=>setItems(prev=>{const found=prev.find(i=>i.id===product.id);return found?prev.map(i=>i.id===product.id?{...i,quantity:i.quantity+1}:i):[...prev,{...product,quantity:1}]});
  const update=(id,quantity)=>setItems(prev=>prev.map(i=>i.id===id?{...i,quantity}:i));
  const remove=id=>setItems(prev=>prev.filter(i=>i.id!==id));
  const count=items.reduce((sum,i)=>sum+i.quantity,0);
- return <BrowserRouter><div className="store-shell"><Header cartCount={count} search={search} setSearch={setSearch}/><Routes><Route path="/" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/><Route path="/products" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/categories" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/products/:id" element={<Detail products={products} add={add}/>}/><Route path="/cart" element={<Cart items={items} update={update} remove={remove}/>}/><Route path="*" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/></Routes></div></BrowserRouter>;
+ return <BrowserRouter><div className="store-shell"><Header cartCount={count} search={search} setSearch={setSearch}/><Routes><Route path="/" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/><Route path="/products" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/categories" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/products/:id" element={<Detail products={products} add={add}/>}/><Route path="/cart" element={<Cart items={items} update={update} remove={remove}/>}/><Route path="/account" element={<AccountPage session={session} onSession={setSession}/>}/><Route path="*" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/></Routes></div></BrowserRouter>;
 }
 export default StoreApp;
