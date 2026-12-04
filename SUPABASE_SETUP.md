@@ -15,7 +15,7 @@ Never expose a Supabase service-role or secret key in this React application.
 2. Open the Supabase SQL Editor and run `supabase/migrations/202612040001_store_schema.sql`.
 3. Enable Email/Password authentication in Supabase Auth.
 4. Set the Auth Site URL to the Vercel preview URL and add the production domain later, when ready.
-5. Assign the first administrator through Supabase Auth user app metadata: `role: admin`. Do not use user-editable profile metadata for authorization.
+5. Create the first customer account at `/account`. In Supabase Dashboard, open **Authentication → Users**, select that user, and set trusted **app_metadata** to `{"role":"admin"}`. Do not use user-editable profile metadata for authorization. Refresh the session (sign out and back in) so the admin claim appears in the JWT.\n6. Open `/admin` in the Preview site to manage products and inventory. The public catalogue reads only active products from `public.products`; add products here before expecting the storefront to show items.
 6. Add the two environment variables above to Vercel Preview and redeploy the preview.
 
 ## Security model
