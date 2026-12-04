@@ -139,7 +139,9 @@ function Cart({ items, update, remove }) {
 
 function Checkout({ items, session, onOrderCreated }) {
  const [form,setForm]=useState({name:"",email:"",phone:"",address:"",unit:"",city:"",province:"",postal:"",country:"Canada"});
- const [busy,setBusy]=useState(false);\n const [message,setMessage]=useState("");\n const [order,setOrder]=useState(null);
+ const [busy,setBusy]=useState(false);
+ const [message,setMessage]=useState("");
+ const [order,setOrder]=useState(null);
  const subtotal=items.reduce((sum,item)=>sum+item.price*item.quantity,0);
  const shipping=subtotal>=75?0:9.95;
  const change=e=>setForm(current=>({...current,[e.target.name]:e.target.value}));
