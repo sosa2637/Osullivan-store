@@ -48,11 +48,17 @@ function Header({ cartCount, search, setSearch }) {
 }
 
 function ProductCard({ product, add }) {
-  return <article className="product-card">
-    <Link to={"/products/" + product.id} className="product-image"><img src={product.image} alt={product.title} loading="lazy"/><span className="quick-view">Discover</span></Link>
-    <div className="product-meta"><span>{product.category}</span><span>★ {product.rating?.rate || "New"}</span></div>
+  const [imageFailed, setImageFailed] = useState(false);
+  const soldOut = Number(product.stock) <= 0;
+  return <article className={"product-card" + (soldOut ? " is-sold-out" : "")}>
+    <Link to={"/products/" + product.id} className="product-image">
+      {product.image && !imageFailed ? <img src={product.image} alt={product.title} loading="lazy" onError={() => setImageFailed(true)}/> : <span className="product-image-fallback" aria-label="Product image unavailable">OS.</span>}
+      <span className="quick-view">Discover</span>
+      {soldOut && <span className="product-stock-badge">Sold out</span>}
+    </Link>
+    <div className="product-meta"><span>{product.category || "Collection"}</span><span>{soldOut ? "Unavailable" : Number(product.stock) <= 5 ? "Low stock" : "In stock"}</span></div>
     <Link className="product-title" to={"/products/" + product.id}>{product.title}</Link>
-    <div className="product-bottom"><strong>{money(product.price)}</strong><button onClick={() => add(product)} aria-label={"Add " + product.title + " to bag"}>＋</button></div>
+    <div className="product-bottom"><strong>{money(product.price)}</strong><button disabled={soldOut} onClick={() => add(product)} aria-label={"Add " + product.title + " to bag"}>{soldOut ? "—" : "＋"}</button></div>
   </article>;
 }
 
@@ -80,10 +86,21 @@ function Home({ products, loading, error, add, search }) {
 function Catalog({ products, loading, add, search }) {
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState("featured");
-  const categories = ["all", ...new Set(products.map(p => p.category))];
-  const list = useMemo(() => products.filter(p => (category === "all" || p.category === category) && (p.title.toLowerCase().includes(search.toLowerCase()))).sort((a,b) => sort === "low" ? a.price-b.price : sort === "high" ? b.price-a.price : 0), [products, category, sort, search]);
-  return <main className="catalog-page"><p className="eyebrow">EXPLORE THE EDIT</p><h1>Shop the collection<span>.</span></h1><div className="catalog-tools"><div className="category-pills">{categories.map(c => <button key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c === "all" ? "All products" : c}</button>)}</div><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
-    {loading ? <div className="loading">Loading collection…</div> : <><p className="result-count">{list.length} pieces to discover</p><div className="product-grid">{list.map(p=><ProductCard key={p.id} product={p} add={add}/>)}</div>{!list.length && <p className="empty-state">No products found.</p>}</>}<Footer/></main>;
+  const [availability, setAvailability] = useState("all");
+  const categories = ["all", ...Array.from(new Set(products.map(p => (p.category || "Uncategorized").trim()).filter(Boolean)).values()].sort((a,b)=>a.localeCompare(b))];
+  const query = search.trim().toLowerCase();
+  const list = useMemo(() => products.filter(p => {
+    const matchesCategory = category === "all" || (p.category || "Uncategorized").trim() === category;
+    const searchable = [p.title, p.description, p.category].filter(Boolean).join(" ").toLowerCase();
+    const matchesSearch = !query || searchable.includes(query);
+    const matchesAvailability = availability === "all" || (availability === "in" ? Number(p.stock) > 0 : Number(p.stock) <= 0);
+    return matchesCategory && matchesSearch && matchesAvailability;
+  }).sort((a,b) => sort === "low" ? Number(a.price)-Number(b.price) : sort === "high" ? Number(b.price)-Number(a.price) : sort === "name" ? a.title.localeCompare(b.title) : Number(Boolean(b.is_featured))-Number(Boolean(a.is_featured))), [products, category, sort, availability, query]);
+  return <main className="catalog-page"><p className="eyebrow">EXPLORE THE EDIT</p><h1>Shop the collection<span>.</span></h1>
+    <div className="catalog-tools"><div className="category-pills">{categories.map(c => <button key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c === "all" ? "All products" : c}</button>)}</div>
+      <div className="catalog-selects"><select value={availability} onChange={e=>setAvailability(e.target.value)} aria-label="Filter by availability"><option value="all">All availability</option><option value="in">In stock</option><option value="out">Sold out</option></select><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name: A to Z</option></select></div>
+    </div>
+    {loading ? <div className="loading">Loading collection…</div> : <><p className="result-count">{list.length} {list.length === 1 ? "piece" : "pieces"} to discover</p><div className="product-grid">{list.map(p=><ProductCard key={p.id} product={p} add={add}/>)}</div>{!list.length && <p className="empty-state">No products match these filters. Try another category or search term.</p>}</>}<Footer/></main>;
 }
 
 function Detail({ products, add }) {
@@ -113,7 +130,7 @@ function StoreApp() {
  const [session,setSession]=useState(null);
  useEffect(()=>{supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>setSession(nextSession));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{localStorage.setItem("os-store-bag",JSON.stringify(items))},[items]);
- const add=product=>setItems(prev=>{const found=prev.find(i=>i.id===product.id);return found?prev.map(i=>i.id===product.id?{...i,quantity:i.quantity+1}:i):[...prev,{...product,quantity:1}]});
+ const add=product=>{if(Number(product.stock)<=0)return;setItems(prev=>{const found=prev.find(i=>i.id===product.id);return found?prev.map(i=>i.id===product.id?{...i,quantity:i.quantity+1}:i):[...prev,{...product,quantity:1}]})};
  const update=(id,quantity)=>setItems(prev=>prev.map(i=>i.id===id?{...i,quantity}:i));
  const remove=id=>setItems(prev=>prev.filter(i=>i.id!==id));
  const count=items.reduce((sum,i)=>sum+i.quantity,0);
