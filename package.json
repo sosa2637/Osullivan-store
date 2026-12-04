@@ -14,7 +14,8 @@
     "react-scripts": "5.0.1",
     "saas": "^1.0.0",
     "sass": "^1.94.2",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^2.1.4",
+    "@supabase/supabase-js": "^2.57.0"
   },
   "scripts": {
     "start": "react-scripts start",
