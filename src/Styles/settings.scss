@@ -11,8 +11,9 @@ margin: 0;
 padding: 0;
 }
 body {
-margin: 0.4rem auto;
-max-width: 1296px;
+margin: 0 !important;
+width: 100% !important;
+max-width: none !important;
 font-family: $font-1;
 color: $color-3;
 background-color: $color-2;
