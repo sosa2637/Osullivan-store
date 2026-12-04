@@ -1,27 +1,105 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import Login from './Components/Login';
-import Categories from './Components/Categories';
-import AllProducts from './Pages/AllProducts';
-import ProductDetail from './Pages/ProductDetail';
-import Cart from './Pages/Cart';
-import Navbar from './Components/Navbar';
+import React, { useEffect, useMemo, useState } from "react";
+import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
+import "./Styles/modern.scss";
 
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<Login />} />
-          <Route path="/products" element={<AllProducts />} />
-          <Route path="/products/:id" element={<ProductDetail />} />
-          <Route path="/categories" element={<Categories />} />
-          <Route path="/cart" element={<Cart />} />
-        </Routes>
-      </BrowserRouter>
-    </div>
-  );
+const API = "https://fakestoreapi.com";
+const money = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(value || 0));
+
+function useProducts() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    axios.get(API + "/products")
+      .then(({ data }) => { if (active) setProducts(data); })
+      .catch(() => { if (active) setError("We couldn't load the catalogue. Please try again."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  return { products, loading, error };
 }
 
-export default App;
+function Header({ cartCount, search, setSearch }) {
+  return <>
+    <div className="announcement">Complimentary shipping on orders over $75 <span>•</span> Thoughtfully selected essentials</div>
+    <header className="site-header">
+      <Link className="wordmark" to="/">OS<span>.</span> STORE<small>THE EVERYDAY EDIT</small></Link>
+      <nav>
+        <NavLink to="/" end>Home</NavLink>
+        <a href="/#shop">Shop</a>
+        <NavLink to="/categories">Categories</NavLink>
+      </nav>
+      <div className="header-actions">
+        <label className="search-box"><span>⌕</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products" aria-label="Search products"/></label>
+        <Link className="cart-link" to="/cart">Bag <b>{cartCount}</b></Link>
+      </div>
+    </header>
+  </>;
+}
+
+function ProductCard({ product, add }) {
+  return <article className="product-card">
+    <Link to={"/products/" + product.id} className="product-image"><img src={product.image} alt={product.title} loading="lazy"/><span className="quick-view">Discover</span></Link>
+    <div className="product-meta"><span>{product.category}</span><span>★ {product.rating?.rate || "New"}</span></div>
+    <Link className="product-title" to={"/products/" + product.id}>{product.title}</Link>
+    <div className="product-bottom"><strong>{money(product.price)}</strong><button onClick={() => add(product)} aria-label={"Add " + product.title + " to bag"}>＋</button></div>
+  </article>;
+}
+
+function Home({ products, loading, error, add, search }) {
+  const featured = products.slice(0, 4);
+  const filtered = products.filter(p => p.title.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase()));
+  return <main>
+    <section className="hero">
+      <div className="hero-copy"><p className="eyebrow">A MORE CONSIDERED WAY TO SHOP</p><h1>Find your<br/><em>everyday</em> favorite.</h1><p className="hero-description">A curated collection of pieces made to bring a little more intention to the everyday.</p><a className="button-dark" href="#shop">Explore the collection <span>↗</span></a><div className="hero-note"><span>01 / 03</span><i/> New season, new perspective</div></div>
+      <div className="hero-visual"><img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=85" alt="Minimal modern boutique interior"/><div className="image-caption">THE EVERYDAY EDIT <span>EST. 2025</span></div></div>
+      <div className="hero-side">OBJECTS · STYLE · LIVING</div>
+    </section>
+    <section className="benefits"><div><b>✳</b><span>Curated with care</span></div><div><b>↗</b><span>Easy, secure shopping</span></div><div><b>◷</b><span>Here for the everyday</span></div></section>
+    <section className="shop-section" id="shop"><div className="section-heading"><div><p className="eyebrow">THE COLLECTION</p><h2>{search ? "Search results" : "Pieces worth keeping."}</h2></div><Link to="/categories" className="text-link">Shop all categories ↗</Link></div>
+      {error && <p className="notice">{error}</p>}
+      {loading ? <div className="loading">Curating your collection<span>…</span></div> : <div className="product-grid">{(search ? filtered : featured).map(p => <ProductCard key={p.id} product={p} add={add}/>)}</div>}
+      {!loading && search && filtered.length === 0 && <p className="empty-state">No products match that search. Try another term.</p>}
+      {!search && <div className="center-action"><Link className="button-outline" to="/categories">Discover all products</Link></div>}
+    </section>
+    <section className="editorial"><div className="editorial-image"><img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=85" alt="Carefully curated everyday style"/></div><div className="editorial-copy"><p className="eyebrow">LESS, BUT BETTER</p><h2>Good things.<br/><em>Good choices.</em></h2><p>We believe shopping should feel simple. Explore a thoughtful mix of essentials, useful finds and little things that make a difference.</p><Link className="text-link" to="/categories">Find your next favorite ↗</Link></div></section>
+    <Footer/>
+  </main>;
+}
+
+function Catalog({ products, loading, add, search }) {
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState("featured");
+  const categories = ["all", ...new Set(products.map(p => p.category))];
+  const list = useMemo(() => products.filter(p => (category === "all" || p.category === category) && (p.title.toLowerCase().includes(search.toLowerCase()))).sort((a,b) => sort === "low" ? a.price-b.price : sort === "high" ? b.price-a.price : 0), [products, category, sort, search]);
+  return <main className="catalog-page"><p className="eyebrow">EXPLORE THE EDIT</p><h1>Shop the collection<span>.</span></h1><div className="catalog-tools"><div className="category-pills">{categories.map(c => <button key={c} className={category===c?"selected":""} onClick={()=>setCategory(c)}>{c === "all" ? "All products" : c}</button>)}</div><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
+    {loading ? <div className="loading">Loading collection…</div> : <><p className="result-count">{list.length} pieces to discover</p><div className="product-grid">{list.map(p=><ProductCard key={p.id} product={p} add={add}/>)}</div>{!list.length && <p className="empty-state">No products found.</p>}</>}<Footer/></main>;
+}
+
+function Detail({ products, add }) {
+  const { id } = useParams(); const navigate = useNavigate(); const product = products.find(p => String(p.id) === id);
+  if (!product) return <main className="loading">Loading product…</main>;
+  return <main className="detail-page"><button className="back-link" onClick={()=>navigate(-1)}>← Back to collection</button><div className="detail-layout"><div className="detail-image"><img src={product.image} alt={product.title}/></div><div className="detail-info"><p className="eyebrow">{product.category}</p><h1>{product.title}</h1><div className="detail-rating">★ {product.rating?.rate} <span>({product.rating?.count} reviews)</span></div><strong className="detail-price">{money(product.price)}</strong><p>{product.description}</p><button className="button-dark full" onClick={()=>add(product)}>Add to bag <span>＋</span></button><div className="detail-perks"><span>✓ Secure checkout</span><span>✓ Carefully packed</span><span>✓ Customer support</span></div></div></div><Footer/></main>;
+}
+
+function Cart({ items, update, remove }) {
+ const subtotal = items.reduce((sum, item)=>sum+item.price*item.quantity,0);
+ return <main className="cart-page"><p className="eyebrow">YOUR SELECTION</p><h1>Your shopping bag<span>.</span></h1>{!items.length ? <div className="empty-cart"><div>◌</div><h2>Your bag is taking a break.</h2><p>Discover something you'll love.</p><Link className="button-dark" to="/categories">Explore the collection ↗</Link></div> : <div className="cart-layout"><div className="cart-list">{items.map(item=><article className="cart-row" key={item.id}><img src={item.image} alt={item.title}/><div className="cart-product"><span>{item.category}</span><h3>{item.title}</h3><strong>{money(item.price)}</strong><button onClick={()=>remove(item.id)}>Remove</button></div><div className="quantity"><button onClick={()=>update(item.id,Math.max(1,item.quantity-1))}>−</button><span>{item.quantity}</span><button onClick={()=>update(item.id,item.quantity+1)}>＋</button></div><b>{money(item.price*item.quantity)}</b></article>)}</div><aside className="order-summary"><p className="eyebrow">SUMMARY</p><h2>Order details</h2><div><span>Subtotal</span><b>{money(subtotal)}</b></div><div><span>Shipping</span><span>Calculated at checkout</span></div><div className="summary-total"><span>Total</span><strong>{money(subtotal)}</strong></div><button className="button-dark full" onClick={()=>alert("Checkout is a demo. Payment integration will be configured before accepting real orders.")}>Continue to checkout ↗</button><small>Secure payment integration coming soon.</small></aside></div>}<Footer/></main>;
+}
+
+function Footer(){return <footer className="footer"><Link className="wordmark" to="/">OS<span>.</span> STORE<small>THE EVERYDAY EDIT</small></Link><p>Thoughtful finds for everyday living.</p><span>© {new Date().getFullYear()} O'Sullivan Store</span></footer>}
+
+function StoreApp() {
+ const {products,loading,error}=useProducts();
+ const [items,setItems]=useState(()=>{try{return JSON.parse(localStorage.getItem("os-store-bag")||"[]")}catch{return[]}});
+ const [search,setSearch]=useState("");
+ useEffect(()=>{localStorage.setItem("os-store-bag",JSON.stringify(items))},[items]);
+ const add=product=>setItems(prev=>{const found=prev.find(i=>i.id===product.id);return found?prev.map(i=>i.id===product.id?{...i,quantity:i.quantity+1}:i):[...prev,{...product,quantity:1}]});
+ const update=(id,quantity)=>setItems(prev=>prev.map(i=>i.id===id?{...i,quantity}:i));
+ const remove=id=>setItems(prev=>prev.filter(i=>i.id!==id));
+ const count=items.reduce((sum,i)=>sum+i.quantity,0);
+ return <BrowserRouter><div className="store-shell"><Header cartCount={count} search={search} setSearch={setSearch}/><Routes><Route path="/" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/><Route path="/products" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/categories" element={<Catalog products={products} loading={loading} add={add} search={search}/>}/><Route path="/products/:id" element={<Detail products={products} add={add}/>}/><Route path="/cart" element={<Cart items={items} update={update} remove={remove}/>}/><Route path="*" element={<Home products={products} loading={loading} error={error} add={add} search={search}/>}/></Routes></div></BrowserRouter>;
+}
+export default StoreApp;
